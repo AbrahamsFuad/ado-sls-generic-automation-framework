@@ -1,0 +1,104 @@
+# Azure DevOps pipeline for the SLS Playwright framework.
+# Publishes JUnit results to the Tests tab and Allure/Playwright artefacts to the build.
+
+trigger:
+  branches:
+    include:
+      - master
+      - dev
+
+pr:
+  branches:
+    include:
+      - dev
+      - master
+
+schedules:
+  - cron: '0 2 * * *'
+    displayName: Nightly regression
+    branches:
+      include:
+        - master
+    always: true
+
+variables:
+  CI: 'true'
+  NODE_VERSION: '20.x'
+  TEST_ENV: $[coalesce(variables['testEnvironment'], 'ci')]
+  ALLURE_HISTORY_KEY: 'allure-history | "$(Build.SourceBranchName)"'
+
+stages:
+  - stage: Run_Tests
+    displayName: Run Tests
+    jobs:
+      - job: playwright_tests
+        displayName: Playwright Tests
+        pool:
+          vmImage: ubuntu-24.04
+        steps:
+          - task: UseNode@1
+            displayName: Use Node.js
+            inputs:
+              version: $(NODE_VERSION)
+
+          - task: Cache@2
+            displayName: Restore Allure history
+            inputs:
+              key: $(ALLURE_HISTORY_KEY)
+              restoreKeys: |
+                allure-history
+              path: $(Build.SourcesDirectory)/reports/allure-history
+            continueOnError: true
+
+          - script: npm ci
+            displayName: Install dependencies
+
+          - script: npx playwright install --with-deps
+            displayName: Install Playwright browsers
+
+          - script: npm run test:contract
+            displayName: Validate OpenAPI contracts
+
+          - script: npm run typecheck
+            displayName: TypeScript check
+
+          - script: |
+              set -euo pipefail
+              printenv | sort | sed -E 's/^([^=]*(TOKEN|PASSWORD|SECRET|KEY|COOKIE|AUTH)[^=]*)=.*/\1=***REDACTED***/I'
+            displayName: Debug environment variables
+            env:
+              API_TOKEN: $(API_TOKEN)
+
+          - script: npm test
+            displayName: Run Playwright tests
+            env:
+              API_TOKEN: $(API_TOKEN)
+
+          - script: npm run allure:generate
+            displayName: Generate Allure report
+            condition: succeededOrFailed()
+
+          - task: PublishTestResults@2
+            displayName: Publish JUnit results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: reports/junit/results.xml
+              testRunTitle: 'Playwright $(Build.SourceBranchName) #$(Build.BuildId)'
+              mergeTestResults: true
+              failTaskOnFailedTests: false
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish Allure report
+            condition: succeededOrFailed()
+            inputs:
+              targetPath: reports/allure-report
+              artifact: allure-report
+
+          - task: PublishPipelineArtifact@1
+            displayName: Publish traces, screenshots, and videos
+            condition: succeededOrFailed()
+            continueOnError: true
+            inputs:
+              targetPath: reports/test-artifacts
+              artifact: playwright-test-artifacts

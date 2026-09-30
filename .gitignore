@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+reports/
+!reports/.gitkeep
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+playwright/.cache/
+playwright/.auth/
+contracts/openapi/*.generated.*

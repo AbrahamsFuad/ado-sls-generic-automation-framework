@@ -1,0 +1,31 @@
+{
+  "name": "sls-playwright-api-framework",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modular TypeScript Playwright framework for Sanlam Life & Savings API, UI, and database testing",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "test:db": "playwright test --project=db",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:contract": "node scripts/validate-openapi.mjs",
+    "test:list": "playwright test --list",
+    "typecheck": "tsc --noEmit",
+    "report:show": "playwright show-report reports/html",
+    "allure:clean": "node scripts/allure-history.mjs clean",
+    "allure:generate": "node scripts/allure-history.mjs restore && allure generate --single-file reports/allure-results --clean --output reports/allure-report && node scripts/allure-history.mjs save",
+    "allure:open": "allure open reports/allure-report",
+    "allure:serve": "allure serve reports/allure-results"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^12.0.0",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.4.0",
+    "allure-commandline": "^2.34.1",
+    "allure-playwright": "^3.4.2",
+    "dotenv": "^16.4.7",
+    "typescript": "^5.9.3"
+  }
+}

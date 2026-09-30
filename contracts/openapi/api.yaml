@@ -1,0 +1,6 @@
+openapi: 3.0.3
+info:
+  title: SLS API Contract
+  version: 0.1.0
+  description: Replace this baseline contract with the approved API specification.
+paths: {}
