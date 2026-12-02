@@ -39,4 +39,16 @@ test.describe('DummyJSON Auth Suite (reference example)', () => {
     const body = await response.json();
     expect(body.message).toContain('Invalid/Expired Token!');
   });
+
+  test('POST /auth/login - Reject login with invalid password @regression', async ({ authClient }) => {
+    const response = await authClient.login({
+      username: credentials.username,
+      password: 'wrongpassword',
+      expiresInMins: credentials.expiresInMins,
+    });
+
+    expect(response.status()).toBe(400);
+    const body = await response.json();
+    expect(body.message).toContain('Invalid credentials');
+  });
 });
